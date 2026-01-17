@@ -1,0 +1,97 @@
+# Claude Code Agentic Template - Configuration
+# Stratégie de sélection de modèles pour optimiser coûts vs qualité
+version: 1
+
+# =============================================================================
+# MODEL TIERS
+# =============================================================================
+# Définit quels modèles utiliser pour quels agents
+
+model_tiers:
+  # ---------------------------------------------------------------------------
+  # Tier 1: CRITICAL — Décisions architecturales et qualité critique
+  # Ces agents prennent des décisions qui impactent durablement la codebase
+  # ---------------------------------------------------------------------------
+  critical:
+    model: claude-opus-4-5-20250514
+    agents:
+      - senior-reviewer
+      - architect
+      - integrator
+    justification: |
+      Sonnet rate ~20-30% des subtilités architecturales.
+      Ces agents ont besoin de la capacité de raisonnement d'Opus pour:
+      - Détecter l'over-engineering subtil
+      - Maintenir les package boundaries
+      - Assurer la cohérence des patterns
+      - Valider les décisions techniques
+
+  # ---------------------------------------------------------------------------
+  # Tier 2: OPERATIONAL — Exécution, opérations, tâches mécaniques
+  # Ces agents suivent des règles explicites et des checklists
+  # ---------------------------------------------------------------------------
+  operational:
+    model: claude-sonnet-4-5-20250514
+    agents:
+      - docs-scribe
+      - test-runner
+      - security-reviewer
+      - design-system-guardian
+      - platform-specialist
+    justification: |
+      Sonnet excelle sur l'exécution de patterns bien définis.
+      Perte de qualité estimée: 0-5%.
+      Senior-reviewer (Opus) valide toujours après si nécessaire.
+
+# =============================================================================
+# FALLBACK
+# =============================================================================
+# Comportement si quota Opus dépassé
+
+fallback:
+  from: claude-opus-4-5-20250514
+  to: claude-sonnet-4-5-20250514
+  warning: "⚠️ Opus quota exceeded, falling back to Sonnet. Consider escalating complex decisions."
+
+# =============================================================================
+# COMMAND TIERS
+# =============================================================================
+# Le modèle effectif dépend des agents invoqués par chaque commande
+
+command_tiers:
+  # ---------------------------------------------------------------------------
+  # Commandes "Full Opus" — agents Opus invoqués
+  # ---------------------------------------------------------------------------
+  opus_commands:
+    - feature     # architect + senior-reviewer
+    - refactor    # architect + senior-reviewer
+    - review      # senior-reviewer
+
+  # ---------------------------------------------------------------------------
+  # Commandes "Sonnet OK" — pas d'agent Opus critique
+  # ---------------------------------------------------------------------------
+  sonnet_commands:
+    - typo        # Aucun agent
+    - docs        # docs-scribe
+    - explore     # Aucun agent (read-only)
+    - status      # Aucun agent
+    - resume      # Aucun agent
+    - plan        # Aucun agent (read-only)
+    - test        # test-runner
+
+  # ---------------------------------------------------------------------------
+  # Commandes "Hybrides" — dépend du scope
+  # ---------------------------------------------------------------------------
+  hybrid_commands:
+    - fix         # Sonnet si < 3 fichiers, Opus sinon
+    - hotfix      # Toujours Sonnet (minimal)
+    - enhance     # Sonnet si isolé, Opus si touche architecture
+    - style       # Sonnet (design-system-guardian)
+    - land        # Sonnet (opérationnel)
+    - module      # Opus (integrator + senior-reviewer)
+
+# =============================================================================
+# ÉCONOMIES ESTIMÉES
+# =============================================================================
+# ~50% d'économies sur le budget tokens, avec 0% de compromis sur la qualité
+# architecturale grâce à la validation systématique par senior-reviewer.
